@@ -1,0 +1,107 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Printer Panel",
+        "description": "A Printer page in the sidebar for a Creality printer set up with the Creality integration: the live camera, the print, the temperatures, the CFS colours, speed and fans, the light, and Pause, Resume and Stop.",
+        "data": {
+          "device_id": "Printer",
+          "title": "Sidebar title",
+          "notify": "Tell these phones",
+          "events": "When"
+        },
+        "data_description": {
+          "notify": "Notify services: a phone with the Home Assistant app is notify.mobile_app_ followed by the phone's name.",
+          "events": "The notification shows a picture of the print; tapping it opens the Printer page."
+        }
+      },
+      "reconfigure": {
+        "title": "Printer Panel",
+        "description": "Point this Printer page ({name}) at a printer again. Its filament register and its settings are kept.",
+        "data": {
+          "device_id": "Printer"
+        }
+      }
+    },
+    "abort": {
+      "no_printer": "No printer found. Set the printer up with the Creality integration (ha_creality_ws) first.",
+      "already_configured": "That printer already has a Printer page.",
+      "reconfigure_successful": "The Printer page now follows that printer."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Printer Panel",
+        "data": {
+          "title": "Sidebar title",
+          "notify": "Tell these phones",
+          "events": "When"
+        }
+      }
+    }
+  },
+  "selector": {
+    "event": {
+      "options": {
+        "finished": "A print is finished",
+        "paused": "A print is paused",
+        "runout": "The filament runs out",
+        "error": "A print stops with an error",
+        "filament_low": "A print takes a spool low (10 % or less) or uses it up"
+      }
+    }
+  },
+  "entity": {
+    "number": {
+      "pause_at_line": {
+        "name": "Pause at G-code line"
+      }
+    },
+    "sensor": {
+      "filament_in_stock": {
+        "name": "Filament in stock"
+      },
+      "spools_in_stock": {
+        "name": "Spools in stock"
+      },
+      "spools_low": {
+        "name": "Spools low"
+      },
+      "last_print_filament": {
+        "name": "Last print filament"
+      },
+      "last_print_filament_cost": {
+        "name": "Last print filament cost"
+      }
+    },
+    "switch": {
+      "count_lines": {
+        "name": "Count G-code lines"
+      }
+    }
+  },
+  "exceptions": {
+    "not_printing": {
+      "message": "Nothing is printing."
+    },
+    "line_beyond": {
+      "message": "The print has {lines} lines, so there is no line {line}."
+    },
+    "line_passed": {
+      "message": "Line {line} is already printed: the printer is at line {at}."
+    },
+    "moonraker_no_host": {
+      "message": "The Creality integration has no address for this printer."
+    },
+    "moonraker_unreachable": {
+      "message": "Could not reach the printer's Moonraker: {detail}"
+    },
+    "moonraker_refused": {
+      "message": "The printer's Moonraker said no: {detail}"
+    },
+    "moonraker_gone": {
+      "message": "The printer's Moonraker dropped the connection: {detail}"
+    }
+  }
+}
