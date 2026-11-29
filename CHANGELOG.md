@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.4
+
+- **Quiet hours**, 22:00 to 07:00 by default: a finished print and a low spool wait for 07:00; the filament running
+  out, an error and a pause are sent without a sound. It can be unticked under Configure.
+- Unticking every event under **When** now sends nothing (it sent all five).
+- A label photo refused because another is being read is deleted too.
+- Only a label photo this page has just uploaded can be read and deleted.
+
 ## 0.6.3 (29 November 2026)
 
 A code review found these. Each fix has a test that fails without it.

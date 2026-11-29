@@ -26,6 +26,13 @@ class Images:
         self.held = set(ids)
         self.deleted: list[str] = []
 
+    @property
+    def data(self) -> dict[str, dict[str, str]]:
+        from datetime import datetime, timezone
+
+        now = datetime.now(timezone.utc).isoformat()
+        return {i: {"id": i, "name": labelread.PHOTO_NAME, "uploaded_at": now} for i in self.held}
+
     async def async_delete_item(self, item_id: str) -> None:
         if item_id not in self.held:
             raise ItemNotFound(item_id)
@@ -186,8 +193,42 @@ async def test_one_read_at_a_time_per_person(hass: HomeAssistant, k2plus, hass_w
     answers = {a["id"]: a for a in [await client.receive_json(), await client.receive_json()]}
     assert answers[2]["error"]["code"] == "busy", answers
     assert answers[1]["success"] and answers[1]["result"] == {"brand": "Creality"}
-    got = await _ask(client, 3, _msg(entry, image_id="f" * 32))       # the first is done: a new read is taken
+    images = hass.data[labelread.IMAGE_UPLOAD]
+    assert "f" * 32 in images.deleted and not images.held, "the refused photo is deleted too"
+    images.held.add("e" * 32)
+    got = await _ask(client, 3, _msg(entry, image_id="e" * 32))       # the first is done: a new read is taken
     assert got["success"], got
+
+
+async def test_only_a_photo_this_page_has_just_uploaded_is_read(hass: HomeAssistant, k2plus, hass_ws_client) -> None:
+    entry = await _add(hass, k2plus)
+    client = await hass_ws_client(hass)
+    asked: list[int] = []
+
+    async def generate(call: ServiceCall) -> dict[str, Any]:
+        asked.append(1)
+        return {"data": {}}
+
+    hass.services.async_register("ai_task", "generate_data", generate, supports_response=SupportsResponse.ONLY)
+
+    class Others(Images):
+        def __init__(self, name: str, at: str) -> None:
+            super().__init__(IMAGE)
+            self.item = {"id": IMAGE, "name": name, "uploaded_at": at}
+
+        @property
+        def data(self):
+            return {IMAGE: self.item}
+
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    for number, others in enumerate((Others("portrait.jpg", now.isoformat()),
+                                     Others(labelread.PHOTO_NAME, (now - timedelta(hours=2)).isoformat())), start=1):
+        hass.data[labelread.IMAGE_UPLOAD] = others
+        got = await _ask(client, number, _msg(entry))
+        assert not got["success"] and got["error"]["code"] == "failed", got
+        assert not others.deleted and not asked, "somebody else's picture was touched"
 
 
 async def test_the_lists_are_bounded(hass: HomeAssistant, k2plus, hass_ws_client) -> None:

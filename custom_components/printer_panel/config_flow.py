@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -21,6 +22,7 @@ from .const import (
     CONF_DEVICE,
     CONF_EVENTS,
     CONF_NOTIFY,
+    CONF_QUIET,
     CONF_TITLE,
     DEFAULT_EVENTS,
     DEFAULT_TITLE,
@@ -54,8 +56,9 @@ def _tell_schema(hass: HomeAssistant, defaults: dict[str, Any]) -> dict[Any, Any
         vol.Required(CONF_TITLE, default=defaults.get(CONF_TITLE, DEFAULT_TITLE)): TextSelector(),
         vol.Optional(CONF_NOTIFY, default=list(defaults.get(CONF_NOTIFY) or [])): SelectSelector(
             SelectSelectorConfig(options=targets, multiple=True, custom_value=True, mode=SelectSelectorMode.LIST)),
-        vol.Optional(CONF_EVENTS, default=list(defaults.get(CONF_EVENTS) or DEFAULT_EVENTS)): SelectSelector(
+        vol.Optional(CONF_EVENTS, default=list(defaults[CONF_EVENTS] if CONF_EVENTS in defaults else DEFAULT_EVENTS)): SelectSelector(
             SelectSelectorConfig(options=list(EVENTS), multiple=True, mode=SelectSelectorMode.LIST, translation_key="event")),
+        vol.Optional(CONF_QUIET, default=bool(defaults.get(CONF_QUIET, True))): BooleanSelector(),
     }
 
 
@@ -77,7 +80,8 @@ class PrinterPanelConfigFlow(ConfigFlow, domain=DOMAIN):
                 title=found.get(device, DEFAULT_TITLE), data={CONF_DEVICE: device},
                 options={CONF_TITLE: str(user_input.get(CONF_TITLE) or DEFAULT_TITLE).strip() or DEFAULT_TITLE,
                          CONF_NOTIFY: list(user_input.get(CONF_NOTIFY) or []),
-                         CONF_EVENTS: list(user_input.get(CONF_EVENTS) or DEFAULT_EVENTS)})
+                         CONF_EVENTS: list(user_input.get(CONF_EVENTS, DEFAULT_EVENTS)),
+                         CONF_QUIET: bool(user_input.get(CONF_QUIET, True))})
         phones = [t for t in notify_targets(self.hass) if t.startswith("mobile_app_")]
         schema = {
             vol.Required(CONF_DEVICE, default=next(iter(found))): SelectSelector(SelectSelectorConfig(
@@ -119,5 +123,6 @@ class PrinterPanelOptionsFlow(OptionsFlow):
             return self.async_create_entry(data={
                 CONF_TITLE: str(user_input.get(CONF_TITLE) or DEFAULT_TITLE).strip() or DEFAULT_TITLE,
                 CONF_NOTIFY: list(user_input.get(CONF_NOTIFY) or []),
-                CONF_EVENTS: list(user_input.get(CONF_EVENTS) or [])})
+                CONF_EVENTS: list(user_input.get(CONF_EVENTS) or []),
+                CONF_QUIET: bool(user_input.get(CONF_QUIET, True))})
         return self.async_show_form(step_id="init", data_schema=vol.Schema(_tell_schema(self.hass, dict(self.config_entry.options))))

@@ -8,7 +8,8 @@
           "device_id": "Skriver",
           "title": "Tittel i sidemenyen",
           "notify": "Si fra til disse telefonene",
-          "events": "Når"
+          "events": "Når",
+          "quiet_hours": "Stille fra 22:00 til 07:00"
         },
         "data_description": {
           "notify": "Varslingstjenester: en telefon med Home Assistant-appen er notify.mobile_app_ etterfulgt av telefonens navn.",
@@ -36,7 +37,8 @@
         "data": {
           "title": "Tittel i sidemenyen",
           "notify": "Si fra til disse telefonene",
-          "events": "Når"
+          "events": "Når",
+          "quiet_hours": "Stille fra 22:00 til 07:00"
         }
       }
     }

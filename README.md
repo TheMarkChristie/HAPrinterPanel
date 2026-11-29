@@ -61,6 +61,10 @@ not told either; an error is. After an error has been told, another is not told 
 ended, unless it is of another file or comes 12 hours or more after the one told. A pause made by Pause at G-code line,
 finished and running out of filament are told at once; when the filament runs out, its pause is not told after it.
 
+**Quiet hours** (on unless you untick it under Configure): from 22:00 to 07:00 in the house's time, a finished print
+and a low spool wait until 07:00, and what cannot wait (the filament ran out, an error, a pause) is sent without a
+sound. What is waiting is kept across a restart. Unticking every event under **When** now means none are sent.
+
 The title is "3D printer"; the text is in Home Assistant's language (English or Norwegian). The notification shows the
 picture of the print (the slicer's picture of the model, or the camera's still when the print has none), and tapping
 it opens the Printer page, with the live camera. Each printer's notifications replace each other on the

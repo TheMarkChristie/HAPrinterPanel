@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 from .filament import MAX_WEIGHT, colour_hex
@@ -27,6 +28,8 @@ NO_AI = "no_ai"
 TASK = "printer panel spool label"
 TIMEOUT_S = 90                     # a metered call that hangs must not hold the page or the websocket for good
 IMAGE_UPLOAD = "image_upload"      # where Home Assistant keeps the uploaded images' collection in hass.data
+PHOTO_NAME = "printer-panel-label.jpg"     # the name the page uploads under (printer-panel.js)
+PHOTO_FRESH_S = 900                        # how long after its upload a photo may still be read
 READS_PHOTOS = 1 | 2               # ai_task's AITaskEntityFeature.GENERATE_DATA | SUPPORT_ATTACHMENTS, as supported_features carries them
 RETRY_WAITS = (5, 15)              # seconds before the second and the third try when the AI is busy: Google's 503 "high demand"
                                    # spikes pass in seconds (3 Nov 2026, Mark's houses), and the 90 s budget covers three tries
@@ -86,6 +89,24 @@ def label_fields(data: dict[str, Any] | None, brands: list[str], types: list[str
     if 0 < weight <= MAX_WEIGHT:
         out["weight"] = round(weight)
     return out
+
+
+def just_uploaded(hass: Any, image_id: str, now: Any = None) -> bool:
+    """Whether the image is a label photo this page uploaded a short while ago. True when the store is not there or does
+    not hold it: there is then nothing that could be read or deleted."""
+    collection = hass.data.get(IMAGE_UPLOAD)
+    items = getattr(collection, "data", None)
+    if not items or image_id not in items:
+        return True
+    item = items[image_id]
+    try:
+        at = datetime.fromisoformat(str(item.get("uploaded_at")))
+    except ValueError:
+        return False
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    age = ((now or datetime.now(timezone.utc)) - at).total_seconds()
+    return item.get("name") == PHOTO_NAME and -60 <= age <= PHOTO_FRESH_S
 
 
 async def forget_image(hass: Any, image_id: str) -> bool:

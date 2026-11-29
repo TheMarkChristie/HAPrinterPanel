@@ -30,7 +30,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_EVENTS, DEFAULT_EVENTS, DOMAIN, PANEL_ELEMENT, PANEL_FILE, PANEL_PATH, SIDEBAR_ICON, URL_BASE
 from .filament import RegisterError
-from .labelread import AI_BUSY, NO_AI, TIMEOUT_S, is_busy, read_label, reason
+from .labelread import (AI_BUSY, NO_AI, TIMEOUT_S, forget_image, is_busy, just_uploaded, read_label, reason)
 from .linepause import STORE_VERSION
 from .link import PrinterLink
 from .pdf import register_pdf
@@ -125,6 +125,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """The printer's entry is deleted: its pause at a line and its filament register go with it."""
     await Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}.line_pause").async_remove()
     await Store(hass, FILAMENT_STORE_VERSION, f"{DOMAIN}.{entry.entry_id}.filament").async_remove()
+    await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.quiet").async_remove()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -295,9 +296,15 @@ async def ws_filament_read_label(hass: HomeAssistant, connection: websocket_api.
     from the house's preferred AI Task entity or, with none preferred, the first that can read a photo (labelread).
     Nothing is checked in. One read at a time per person: it is a metered call, and a page that asks again while one
     is under way is told to wait."""
+    if not just_uploaded(hass, msg["image_id"]):
+        # only a photo this page has just sent is read and deleted: any signed-in user could otherwise have any picture
+        # in the store sent to the AI and removed (28 Nov 2026 review, Q7-5)
+        connection.send_error(msg["id"], "failed", "That photo was not just uploaded by this page")
+        return
     reading: set[str] = hass.data.setdefault(_READING, set())
     who = connection.user.id
     if who in reading:
+        await forget_image(hass, msg["image_id"])          # refused, and still not left behind (Q7-4)
         connection.send_error(msg["id"], "busy", "A photo is already being read for you; wait for its answer")
         return
     reading.add(who)

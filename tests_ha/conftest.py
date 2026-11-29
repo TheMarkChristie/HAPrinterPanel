@@ -59,6 +59,17 @@ def slots_at_once(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def daytime(request, monkeypatch):
+    """The notification tests read the same at any hour: it is midday for them, except in the quiet-hours tests."""
+    if "quiet" not in request.node.nodeid:
+        from datetime import datetime, timezone
+
+        from custom_components.printer_panel import link
+
+        monkeypatch.setattr(link.PrinterLink, "_now", lambda self: datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc))
+
+
+@pytest.fixture(autouse=True)
 async def light_setup(hass: HomeAssistant, enable_custom_integrations: None):
     integration = await async_get_integration(hass, DOMAIN)
     integration.__dict__["dependencies"] = []          # http, frontend, panel_custom, websocket_api: the harness lacks the frontend

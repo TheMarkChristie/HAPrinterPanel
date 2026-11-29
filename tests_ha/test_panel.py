@@ -44,7 +44,7 @@ async def test_setting_the_printer_up_offers_it_and_the_phones(hass: HomeAssista
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"device_id": k2plus["device_id"], "title": "Printer",
                                                                                   "notify": ["mobile_app_test"], "events": ["finished"]})
     assert result["type"] == "create_entry" and result["title"] == "K2Plus-235D"
-    assert result["options"] == {"title": "Printer", "notify": ["mobile_app_test"], "events": ["finished"]}
+    assert result["options"] == {"title": "Printer", "notify": ["mobile_app_test"], "events": ["finished"], "quiet_hours": True}
     again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     again = await hass.config_entries.flow.async_configure(again["flow_id"], {"device_id": k2plus["device_id"], "title": "Printer"})
     assert again["type"] == "abort" and again["reason"] == "already_configured"
